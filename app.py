@@ -5,32 +5,22 @@ import plotly.graph_objects as go
 from dash import Dash, dcc, html, Input, Output
 import dash_bootstrap_components as dbc
 
-# =====================
-# 1. LOAD DATA
-# =====================
+# produced by 01_eda.ipynb
 df = pd.read_csv('data/listings_clean.csv')
 
-# =====================
-# 2. APP SETUP
-# =====================
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
-# =====================
-# 3. LAYOUT
-# =====================
 app.layout = dbc.Container([
 
-    # Header
     dbc.Row([
         dbc.Col([
-            html.H1("🗼 Tokyo Airbnb Dashboard",
+            html.H1("Tokyo Airbnb Dashboard",
                     className="text-center my-4"),
-            html.P("Explore Tokyo Airbnb listings — prices, neighbourhoods, and room types",
+            html.P("Tokyo Airbnb listings by price, neighbourhood and room type",
                    className="text-center text-muted mb-4")
         ])
     ]),
 
-    # Filters row
     dbc.Row([
         dbc.Col([
             html.Label("Room Type"),
@@ -71,7 +61,6 @@ app.layout = dbc.Container([
         ], width=6)
     ], className="mb-4"),
 
-    # KPI cards
     dbc.Row([
     dbc.Col(dbc.Card([
         dbc.CardBody([
@@ -102,7 +91,6 @@ app.layout = dbc.Container([
     ], color="light", outline=True), width=3),
 ], className="mb-4"),
 
-    # Charts row 1
     dbc.Row([
         dbc.Col([
             dcc.Graph(id='price-by-neighbourhood')
@@ -112,7 +100,6 @@ app.layout = dbc.Container([
         ], width=6)
     ], className="mb-4"),
 
-    # Charts row 2
     dbc.Row([
         dbc.Col([
             dcc.Graph(id='price-distribution')
@@ -124,9 +111,6 @@ app.layout = dbc.Container([
 
 ], fluid=True)
 
-# =====================
-# 4. CALLBACKS
-# =====================
 @app.callback(
     Output('kpi-listings', 'children'),
     Output('kpi-price', 'children'),
@@ -152,13 +136,11 @@ def update_dashboard(room_type, neighbourhood, price_range):
         filtered = filtered[
             filtered['neighbourhood_cleansed'] == neighbourhood]
 
-    # KPIs
     kpi_listings = f"{len(filtered):,}"
     kpi_price = f"¥{filtered['price'].median():,.0f}"
-    kpi_rating = f"{filtered['review_scores_rating'].mean():.2f} ⭐"
+    kpi_rating = f"{filtered['review_scores_rating'].mean():.2f} / 5"
     kpi_neighbourhoods = f"{filtered['neighbourhood_cleansed'].nunique()}"
 
-    # Chart 1: Price by neighbourhood (top 15)
     top_neigh = (filtered.groupby('neighbourhood_cleansed')['price']
                  .median()
                  .sort_values(ascending=False)
@@ -175,7 +157,6 @@ def update_dashboard(room_type, neighbourhood, price_range):
                        color_continuous_scale='Blues')
     fig_neigh.update_layout(showlegend=False, coloraxis_showscale=False)
 
-    # Chart 2: Room type pie
     room_counts = filtered['room_type'].value_counts().reset_index()
     fig_pie = px.pie(room_counts, 
                      values='count', 
@@ -183,7 +164,6 @@ def update_dashboard(room_type, neighbourhood, price_range):
                      title='Room Type Distribution',
                      color_discrete_sequence=px.colors.sequential.Blues_r)
 
-    # Chart 3: Price distribution
     fig_dist = px.histogram(filtered, 
                             x='price', 
                             nbins=50,
@@ -191,7 +171,7 @@ def update_dashboard(room_type, neighbourhood, price_range):
                             labels={'price': 'Price (¥)', 'count': 'Listings'},
                             color_discrete_sequence=['#2a6496'])
 
-    # Chart 4: Map
+    # cap at 2,000 points to keep the map responsive
     fig_map = px.scatter_mapbox(
         filtered.sample(min(2000, len(filtered))),
         lat='latitude',
@@ -224,8 +204,5 @@ def update_dashboard(room_type, neighbourhood, price_range):
     return (kpi_listings, kpi_price, kpi_rating, kpi_neighbourhoods,
             fig_neigh, fig_pie, fig_dist, fig_map)
 
-# =====================
-# 5. RUN
-# =====================
 if __name__ == '__main__':
     app.run(debug=True)
